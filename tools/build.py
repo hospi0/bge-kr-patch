@@ -77,6 +77,7 @@ def ko_bytes(ids=None):
        엔딩 스태프 롤(T3D0051F4)·빈 번역은 영어 그대로(넣지 않음)"""
     import kfont, hook, wrap, tsvesc
     lay = kfont.layout(); kmap = {c: hook.enc(j) for j, (c, *_) in enumerate(lay)}
+    kmap_rg = {c: hook.enc(j, True) for j, (c, *_) in enumerate(lay)}       # 12-21 지역명(T2600063E) 앞바이트 0x90~
     en = wrap.load('en_strings.tsv'); g = wrap.limits(en); out = {}; bad = []; nw = 0
     tr = wrap.load('ko.tsv')
     for l in list(open(os.path.join(ROOT, 'data', 'en_strings.tsv'), encoding='utf-8'))[1:]:   # 같은 영어 칸(322) = 첫 칸 번역
@@ -89,7 +90,7 @@ def ko_bytes(ids=None):
         b = bytearray(); toks = tsvesc.tokens(s); ic = tsvesc.icon_chars(toks)
         for ti, (kind, t) in enumerate(toks):
             if ti in ic: b += t.encode('latin-1'); continue           # 아이콘 글꼴 글자(\p12\·\p16\·\P16\ 구간 등)는 그대로
-            if kind == 'ch' and t in kmap: b += kmap[t]
+            if kind == 'ch' and t in kmap: b += (kmap_rg if k.startswith('T2600063E') else kmap)[t]
             elif kind == 'ch' and t in kfont.KPMAP: b.append(kfont.KPMAP[t])      # 한글 문장 부호(0xB1~0xBC)
             else:
                 try: b += t.encode('latin-1')
@@ -114,7 +115,7 @@ def hooktest(ids):
     B = bigfile.Big(); ch = {}
     for i, nm in ff8_files(B):
         u, _, _ = txpack.unlzo(B.read(i))
-        nu = kcache.apply(u)                                  # 12-20 글자 캐시: 본문 장 256×256(영어 + 부호 줄 + 빈 캐시 칸)
+        nu = kcache.apply_big(kcache.apply(u))                # 12-20 글자 캐시: 본문 장 256×256 + 큰 글꼴 장 표식(빈 줄 0~32 = 큰 칸 8)
         if nu != u: ch[i] = fontpack.lzo_pack(nu); assert txpack.unlzo(ch[i])[0] == nu
     print('글꼴 묶음', len(ch))
     want = {}

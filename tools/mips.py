@@ -60,6 +60,8 @@ class Asm:
     def beqz(self, rs, lab): self.beq(rs, 'zero', lab)
     def bnez(self, rs, lab): self.bne(rs, 'zero', lab)
     def b(self, lab): self.beq('zero', 'zero', lab)
+    def bgez(self, rs, lab): self.fix.append((len(self.w), lab)); self.w.append((0x01 << 26) | (R[rs] << 21) | (1 << 16))
+    def bltz(self, rs, lab): self.fix.append((len(self.w), lab)); self.w.append((0x01 << 26) | (R[rs] << 21))
     def bal(self, lab): self.fix.append((len(self.w), lab)); self.w.append((0x01 << 26) | (0x11 << 16))   # bgezal zero (위치 무관 호출)
     def j(self, target):
         assert (target & 0xF0000000) == (self.pc & 0xF0000000) and target % 4 == 0
